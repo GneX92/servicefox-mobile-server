@@ -1,5 +1,8 @@
 import Fastify, { FastifyInstance } from 'fastify'
+import rateLimit from '@fastify/rate-limit'
+import { loadConfig } from '../lib/config'
 import healthRoutes from './routes/health'
+import authRoutes from './routes/auth'
 
 export type StartupState = 'starting' | 'healthy'
 
@@ -31,6 +34,21 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
     getState: () => state,
     forceUnhealthy: !!opts.forceUnhealthy,
   })
+
+  // Rate limit
+  const cfg = loadConfig()
+  await app.register(rateLimit, {
+    max: cfg.rateLimitRpm,
+    timeWindow: '1 minute',
+    addHeaders: {
+      // similar to common rate limiting headers
+      'x-ratelimit-limit': true,
+      'x-ratelimit-remaining': true,
+      'x-ratelimit-reset': true,
+    },
+  })
+
+  await app.register(authRoutes)
 
   // Simulate startup transition if starting
   if (state === 'starting') {
