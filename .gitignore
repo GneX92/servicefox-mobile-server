@@ -1,0 +1,46 @@
+### Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-lock.yaml
+package-lock.json
+
+### pnpm
+.pnpm-store/
+node_modules/.pnpm/
+
+### Build
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+### TypeScript
+*.d.ts
+*.js.map
+*.js
+
+### Environment
+.env
+.env.*
+
+### Editor
+.vscode/
+*.code-workspace
+.idea/
+*.sublime-workspace
+
+### OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+### Logs
+logs/
+*.log
+
+### Misc
+/.history/
+/.nyc_output/
+.cache/
