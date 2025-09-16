@@ -44,3 +44,23 @@ logs/
 /.history/
 /.nyc_output/
 .cache/
+
+### Data & Secrets
+# Local SQLite DB and artifacts
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# SSL/TLS certificates and keys (avoid committing secrets)
+*.pem
+*.key
+*.crt
+
+# Tool caches
+.eslintcache
+.vitest/
