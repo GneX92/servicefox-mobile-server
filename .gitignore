@@ -55,6 +55,7 @@ data/
 *.db-shm
 *.sqlite-wal
 *.sqlite-shm
+token.txt
 
 # SSL/TLS certificates and keys (avoid committing secrets)
 *.pem

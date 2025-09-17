@@ -3,6 +3,7 @@ import rateLimit from '@fastify/rate-limit'
 import { loadConfig } from '../lib/config'
 import healthRoutes from './routes/health'
 import authRoutes from './routes/auth'
+import appointmentsRoutes from './routes/appointments'
 
 export type StartupState = 'starting' | 'healthy'
 
@@ -49,6 +50,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
   })
 
   await app.register(authRoutes)
+  await app.register(appointmentsRoutes)
 
   // Simulate startup transition if starting
   if (state === 'starting') {

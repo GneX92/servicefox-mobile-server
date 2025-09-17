@@ -99,6 +99,37 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       return reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
     }
   })
+
+  // Debug helper: only enabled outside production
+  if (process.env.NODE_ENV !== 'production') {
+    app.get('/v1/auth/me', async (req, reply) => {
+      const token = bearer(req)
+      if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
+      try {
+        const payload = (await new JwtService().verifyAccess(token)) as {
+          sub?: string
+          iss?: string
+          aud?: string | string[]
+          iat?: number
+          exp?: number
+          sid?: string
+          roles?: string[]
+        }
+        const out = {
+          sub: payload.sub,
+          sid: payload.sid,
+          iss: payload.iss,
+          aud: payload.aud,
+          roles: payload.roles,
+          iat: payload.iat,
+          exp: payload.exp,
+        }
+        return reply.code(200).send(out)
+      } catch {
+        return reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
+      }
+    })
+  }
 }
 
 export default authRoutes
