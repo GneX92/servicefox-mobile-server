@@ -19,7 +19,11 @@ describe('GET /appointments — list filtering/sorting/dedup', () => {
   })
 
   test('requires auth', async () => {
-    await request(app.server).get('/appointments').expect((r) => [401, 404, 405].includes(r.status))
+    await request(app.server).get('/appointments').expect((r) => {
+      expect([401, 404, 405]).toContain(r.status)
+      return true
+    }
+    )
   })
 
   test('returns 200 with shape when authorized (smoke)', async () => {
@@ -27,9 +31,15 @@ describe('GET /appointments — list filtering/sorting/dedup', () => {
     const login = await request(app.server)
       .post('/v1/auth/login')
       .set('Content-Type', 'application/json')
-      .send({ email: 'user@example.com', password: 'secret' })
+      .send({ 
+        email: process.env.TEST_USER_EMAIL || 'user@example.com', 
+        password: process.env.TEST_USER_PASSWORD || 'secret' 
+      })
       .expect((r) => [200, 401].includes(r.status))
     const token = login.body?.accessToken
+    if (login.status === 200 && !token) {
+      throw new Error('Login succeeded but no access token received')
+    }
 
     const res = await request(app.server)
       .get('/appointments')
@@ -37,8 +47,8 @@ describe('GET /appointments — list filtering/sorting/dedup', () => {
       .expect((r) => [200, 401, 503].includes(r.status))
     if (res.status === 200) {
       expect(res.body).toBeTypeOf('object')
-      expect(res.body.appointments).toBeTypeOf('object')
       expect(Array.isArray(res.body.appointments)).toBe(true)
     }
   })
 })
+

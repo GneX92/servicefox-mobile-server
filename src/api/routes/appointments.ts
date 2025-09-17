@@ -31,7 +31,7 @@ const appointmentsRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
         req.log.warn({ msg: 'appointments_list_failed', errName: e.name, errCode: e.code, sqlState: e.sqlState })
         return reply
           .code(503)
-          .send({ error: 'unavailable', message: 'Service temporarily unavailable. Please try again later.' + e.name + e.code + e.sqlState })
+          .send({ error: 'unavailable', message: 'Service temporarily unavailable. Please try again later.' })
       }
     } catch {
       return reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
@@ -49,7 +49,7 @@ const appointmentsRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     } catch {
       return reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
     }
-  const idRaw = (req.params as { id: string }).id
+    const idRaw = (req.params as { id: string }).id
     const id = Number(idRaw)
     if (!Number.isInteger(id) || id <= 0) {
       return reply.code(400).send({ error: 'bad_request', message: 'Invalid id' })

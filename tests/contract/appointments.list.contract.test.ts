@@ -30,6 +30,6 @@ describe('Appointments API contract — list', () => {
   test('GET /appointments exists and secures', async () => {
     const _res = await request(app.server)
       .get('/appointments')
-      .expect((r) => [200, 401, 404, 405, 503].includes(r.status))
+      .expect((r) => [200, 401, 503].includes(r.status))
   })
 })

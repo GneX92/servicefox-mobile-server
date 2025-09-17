@@ -48,9 +48,9 @@ async function main() {
       process.exit(0)
     }
     const [rows] = await conn.query<RowDataPacket[]>(sql, [String(personalnr), sevenDaysAgo])
-    console.log('Row count:', (rows as unknown[]).length)
-    if ((rows as unknown[]).length) {
-      const first = rows[0] as RowDataPacket
+    console.log('Row count:', rows.length)
+    if (rows.length > 0) {
+      const first = rows[0]
       console.log('First row sample:', JSON.stringify(first))
     }
     await conn.end()

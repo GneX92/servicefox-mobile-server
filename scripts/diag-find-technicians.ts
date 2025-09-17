@@ -29,11 +29,11 @@ async function main() {
       LIMIT 10
     `
     const [rows] = await conn.query<RowDataPacket[]>(sql)
-    if ((rows as unknown[]).length === 0) {
+    if (rows.length === 0) {
       console.log('No users with linked appointments found.')
     } else {
       console.log('Top users with linked appointments:')
-      for (const r of rows) {
+      for (const r of rows as Array<{id: number, email: string, personalnr: string, appt_count: number}>) {
         console.log(
           JSON.stringify({
             id: r.id,

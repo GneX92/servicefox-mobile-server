@@ -29,7 +29,7 @@ describe('Appointments API contract — detail', () => {
 
   test('GET /appointments/{id} exists and secures/validates', async () => {
     const _res = await request(app.server)
-      .get('/appointments/abc')
-      .expect((r) => [400, 401, 404, 405, 503].includes(r.status))
+      .get('/appointments/1')
+      .expect((r) => [400, 401, 404, 503].includes(r.status))
   })
 })

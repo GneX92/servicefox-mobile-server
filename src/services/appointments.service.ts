@@ -126,6 +126,9 @@ export class AppointmentsService {
 
   private toIso(v: unknown): string {
     const d = typeof v === 'string' || v instanceof Date ? new Date(v as string | Date) : new Date(Number(v))
+    if (isNaN(d.getTime())) {
+      throw new Error(`Invalid date value: ${v}`)
+    }
     return d.toISOString()
   }
 
@@ -244,8 +247,8 @@ export class AppointmentsService {
   private async retry<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn()
-    } catch {
-      // one retry for transient
+    } catch (error) {
+      console.warn('Database operation failed, retrying once...', error)
       return await fn()
     }
   }

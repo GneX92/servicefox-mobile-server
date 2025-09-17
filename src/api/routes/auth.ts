@@ -80,7 +80,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     const token = bearer(req)
     if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
     try {
-      const payload = await new JwtService().verifyAccess(token)
+      const payload = await jwt.verifyAccess(token)
       if (payload.sid) sessions.revoke(payload.sid)
       return reply.code(204).send()
     } catch {
@@ -92,7 +92,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     const token = bearer(req)
     if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
     try {
-      const payload = await new JwtService().verifyAccess(token)
+      const payload = await jwt.verifyAccess(token)
       if (payload.sub) sessions.revokeAll(Number(payload.sub))
       return reply.code(204).send()
     } catch {
@@ -106,7 +106,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       const token = bearer(req)
       if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
       try {
-        const payload = (await new JwtService().verifyAccess(token)) as {
+        const payload = (await jwt.verifyAccess(token)) as {
           sub?: string
           iss?: string
           aud?: string | string[]
