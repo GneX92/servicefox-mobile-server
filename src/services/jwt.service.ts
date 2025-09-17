@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from 'jose'
+import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import { loadConfig } from '../lib/config'
 
 export interface JwtClaims {
@@ -34,12 +34,12 @@ export class JwtService {
       .sign(this.secret)
   }
 
-  async verifyAccess(token: string) {
+  async verifyAccess(token: string): Promise<JWTPayload & { sid?: string }> {
     const { payload } = await jwtVerify(token, this.secret, {
       issuer: this.iss,
       audience: this.aud,
     })
-    return payload
+    return payload as JWTPayload & { sid?: string }
   }
 }
 

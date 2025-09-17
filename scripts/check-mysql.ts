@@ -35,14 +35,28 @@ async function main() {
     await conn.end()
     console.log(`Success in ${Date.now() - start}ms`)
     process.exit(0)
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Connection failed:')
-    console.error('Name:', err?.name)
-    console.error('Code:', err?.code)
-    console.error('Errno:', err?.errno)
-    console.error('SQLState:', err?.sqlState)
-    console.error('Message:', err?.message)
-    console.error('Stack:', err?.stack)
+    if (err instanceof Error) {
+      // Some DB libraries attach extra fields to the Error object; include them when present.
+      const dbErr = err as Error & { code?: string; errno?: number; sqlState?: string }
+      console.error('Name:', dbErr.name)
+      console.error('Code:', dbErr.code)
+      console.error('Errno:', dbErr.errno)
+      console.error('SQLState:', dbErr.sqlState)
+      console.error('Message:', dbErr.message)
+      console.error('Stack:', dbErr.stack)
+    } else if (typeof err === 'object' && err !== null) {
+      const e = err as Record<string, unknown>
+      console.error('Name:', e['name'])
+      console.error('Code:', e['code'])
+      console.error('Errno:', e['errno'])
+      console.error('SQLState:', e['sqlState'])
+      console.error('Message:', e['message'])
+      console.error('Stack:', e['stack'])
+    } else {
+      console.error('Error value:', err)
+    }
     process.exit(1)
   }
 }

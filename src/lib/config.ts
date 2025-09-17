@@ -42,7 +42,7 @@ function parseJson<T>(name: string, def: T): T {
   try {
     return JSON.parse(v) as T
   } catch (e) {
-    throw new Error(`Invalid JSON for ${name}`)
+    throw new Error(`Invalid JSON for ${name}\n\n${e}`)
   }
 }
 

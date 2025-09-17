@@ -9,7 +9,7 @@ export async function getMysqlPool(): Promise<mysql.Pool> {
   }
   if (pool) return pool
   const cfg = loadConfig().legacyDb
-  const sslOptions = cfg.ssl
+  const sslOptions: mysql.SslOptions | undefined = cfg.ssl
     ? {
         rejectUnauthorized: cfg.sslRejectUnauthorized,
         // If CA path provided, load it lazily; leave undefined otherwise
@@ -22,7 +22,7 @@ export async function getMysqlPool(): Promise<mysql.Pool> {
     user: cfg.user,
     password: cfg.password,
     database: cfg.database,
-    ssl: sslOptions as any,
+  ssl: sslOptions,
     waitForConnections: true,
     connectionLimit: 4,
     maxIdle: 4,
@@ -55,11 +55,11 @@ export async function findLegacyUserByEmail(email: string): Promise<LegacyUser |
     return null
   }
   const p = await getMysqlPool()
-  const [rows] = await p.query(
+  const [rows] = await p.query<mysql.RowDataPacket[]>(
     'SELECT id, email, passwort, groupid, freigeschaltet FROM users WHERE email = ? LIMIT 1',
     [email]
   )
-  const arr = rows as any[]
-  if (!arr.length) return null
-  return arr[0] as LegacyUser
+  if (!rows.length) return null
+  const row = rows[0] as unknown as LegacyUser
+  return row
 }

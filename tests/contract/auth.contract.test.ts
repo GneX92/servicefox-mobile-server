@@ -31,7 +31,7 @@ describe('Auth API contract', () => {
   })
 
   test('POST /v1/auth/login exists and validates', async () => {
-    const res = await request(app.server)
+    const _res = await request(app.server)
       .post('/v1/auth/login')
       .set('Content-Type', 'application/json')
       .send({})
@@ -39,7 +39,7 @@ describe('Auth API contract', () => {
   })
 
   test('POST /v1/auth/refresh exists and validates', async () => {
-    const res = await request(app.server)
+    const _res = await request(app.server)
       .post('/v1/auth/refresh')
       .set('Content-Type', 'application/json')
       .send({})
@@ -47,11 +47,11 @@ describe('Auth API contract', () => {
   })
 
   test('POST /v1/auth/logout exists and secures', async () => {
-    const res = await request(app.server).post('/v1/auth/logout').expect((r) => [401, 404, 405].includes(r.status))
+    const _res = await request(app.server).post('/v1/auth/logout').expect((r) => [401, 404, 405].includes(r.status))
   })
 
   test('POST /v1/auth/logout-all exists and secures', async () => {
-    const res = await request(app.server)
+    const _res = await request(app.server)
       .post('/v1/auth/logout-all')
       .expect((r) => [401, 404, 405].includes(r.status))
   })

@@ -1,4 +1,4 @@
-import { FastifyInstance, FastifyPluginAsync } from 'fastify'
+import { FastifyInstance, FastifyPluginAsync, type FastifyRequest } from 'fastify'
 import { loadConfig } from '../../lib/config'
 import { findLegacyUserByEmail } from '../../lib/mysql'
 import PasswordService from '../../services/password.service'
@@ -14,7 +14,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
   const audit = new AuditService()
 
   app.post('/v1/auth/login', async (req, reply) => {
-    const body = (req.body || {}) as any
+    const body = (req.body || {}) as Record<string, unknown>
     const email = String(body.email || '').trim().toLowerCase()
     const password = String(body.password || '')
     if (!email || !password) return reply.code(400).send({ error: 'bad_request', message: 'email and password required' })
@@ -35,7 +35,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       return reply.code(409).send({ error: 'max_sessions', message: 'Too many active sessions' })
     }
 
-  const refreshToken = randomUUID()
+    const refreshToken = randomUUID()
     const s = sessions.create(user.id, refreshToken, cfg.jwt.refreshTtlSec, req.headers['user-agent'])
     const accessToken = await jwt.signAccess({ sub: String(user.id), sid: s.sid, email, roles: [role] })
     audit.append({ event_type: 'login_success', user_identifier: email, session_id: s.sid, hashed_ip: 'x', outcome: 'success' })
@@ -43,14 +43,14 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
   })
 
   app.post('/v1/auth/refresh', async (req, reply) => {
-    const body = (req.body || {}) as any
+    const body = (req.body || {}) as Record<string, unknown>
     const refreshToken = String(body.refreshToken || '')
     if (!refreshToken) return reply.code(400).send({ error: 'bad_request', message: 'refreshToken required' })
     // naive: search sessions and find a match (in real impl we'd index by hash)
     // We'll iterate active sessions and match
     // This is inefficient but sufficient for tests
     const sid = req.headers['x-session-id'] as string | undefined
-    let s = sid ? sessions.findBySid(sid) : undefined
+    const s = sid ? sessions.findBySid(sid) : undefined
     // If no sid provided, skip; tests won't rely on it, we rotate the first that matches
     if (!s) {
       // Not implemented: index by hash; return 401 for now
@@ -61,7 +61,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       // reuse or wrong token
       return reply.code(409).send({ error: 'token_reuse', message: 'Refresh token reuse detected' })
     }
-  const newRefresh = randomUUID()
+    const newRefresh = randomUUID()
     sessions.rotate(s.sid, newRefresh)
     const accessToken = await jwt.signAccess({ sub: String(s.user_id), sid: s.sid, email: '', roles: [] })
     audit.append({ event_type: 'token_refresh', user_identifier: String(s.user_id), session_id: s.sid, hashed_ip: 'x', outcome: 'success' })
@@ -69,7 +69,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
   })
 
   // simple bearer parsing
-  function bearer(req: any): string | null {
+  function bearer(req: FastifyRequest): string | null {
     const h = req.headers['authorization']
     if (!h) return null
     const m = /^Bearer\s+(.+)$/i.exec(String(h))
@@ -80,8 +80,8 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     const token = bearer(req)
     if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
     try {
-      const payload: any = await new JwtService().verifyAccess(token)
-      if (payload.sid) sessions.revoke(payload.sid as string)
+      const payload = await new JwtService().verifyAccess(token)
+      if (payload.sid) sessions.revoke(payload.sid)
       return reply.code(204).send()
     } catch {
       return reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
@@ -92,7 +92,7 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     const token = bearer(req)
     if (!token) return reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
     try {
-      const payload: any = await new JwtService().verifyAccess(token)
+      const payload = await new JwtService().verifyAccess(token)
       if (payload.sub) sessions.revokeAll(Number(payload.sub))
       return reply.code(204).send()
     } catch {

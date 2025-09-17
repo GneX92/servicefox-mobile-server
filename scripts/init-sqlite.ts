@@ -44,12 +44,10 @@ async function main() {
     CREATE UNIQUE INDEX IF NOT EXISTS uq_failed_login ON failed_login_counters(email, ip_hash);
   `)
   closeSqlite()
-  // eslint-disable-next-line no-console
   console.log(`SQLite initialized at ${cfg.sqlitePath}`)
 }
 
-main().catch((err) => {
-  // eslint-disable-next-line no-console
+main().catch((err) => { 
   console.error(err)
   process.exit(1)
 })
