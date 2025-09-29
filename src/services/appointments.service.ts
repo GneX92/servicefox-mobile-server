@@ -1,3 +1,4 @@
+/* eslint-env node */
 import { getMysqlPool } from '../lib/mysql'
 import type { RowDataPacket } from 'mysql2/promise'
 
@@ -180,8 +181,12 @@ export class AppointmentsService {
     const p = await getMysqlPool()
     const personalnr = await this.getPersonalNr(userId)
     if (!personalnr) return []
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-    const params = [personalnr, sevenDaysAgo]
+    // Range: start of today (local) through end of day 7 days ahead (exclusive upper bound)
+    const now = new Date()
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    // Exclusive upper bound: start of the day after the 7th day ahead to include the full 7th day
+    const endExclusive = new Date(startOfToday.getTime() + 8 * 24 * 60 * 60 * 1000)
+    const params = [personalnr, startOfToday, endExclusive]
     const sql = `
       SELECT 
         se.id, se.einsatz, se.anlagenbauer, se.auftraggeber, se.kommission, se.strasse, se.plz, se.ort, se.land,
@@ -192,6 +197,7 @@ export class AppointmentsService {
       INNER JOIN serviceeinsatz_techniker st ON st.serviceeinsatz = se.id
       WHERE st.techniker = ?
         AND se.termin_von >= ?
+        AND se.termin_von < ?
       ORDER BY se.termin_von DESC
     `
     return await this.retry(async () => {

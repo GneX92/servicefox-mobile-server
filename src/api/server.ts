@@ -4,6 +4,7 @@ import { loadConfig } from '../lib/config'
 import healthRoutes from './routes/health'
 import authRoutes from './routes/auth'
 import appointmentsRoutes from './routes/appointments'
+import cors from '@fastify/cors'
 
 export type StartupState = 'starting' | 'healthy'
 
@@ -35,6 +36,13 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
     getState: () => state,
     forceUnhealthy: !!opts.forceUnhealthy,
   })
+
+  await app.register(cors, {
+  origin: true, // reflect request origin in dev
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: false, // set true only if you use cookies
+});
 
   // Rate limit
   const cfg = loadConfig()

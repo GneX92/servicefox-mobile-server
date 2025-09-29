@@ -9,7 +9,10 @@ async function main() {
     console.error('Set DIAG_USER_ID to a valid numeric legacy users.id')
     process.exit(1)
   }
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+  // Match AppointmentsService: from start of today to 7 days ahead (exclusive upper bound)
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const endExclusive = new Date(startOfToday.getTime() + 8 * 24 * 60 * 60 * 1000)
   const sql = `
     SELECT 
       se.id, se.einsatz, se.anlagenbauer, se.auftraggeber, se.kommission, se.strasse, se.plz, se.ort, se.land,
@@ -18,7 +21,7 @@ async function main() {
       se.ins_user, se.ins_date, se.upd_user, se.upd_date
     FROM serviceeinsatz se
     INNER JOIN serviceeinsatz_techniker st ON st.serviceeinsatz = se.id
-    WHERE st.techniker = ? AND se.termin_von >= ?
+  WHERE st.techniker = ? AND se.termin_von >= ? AND se.termin_von < ?
     ORDER BY se.termin_von DESC
   `
   console.log('Connecting to MySQL...', cfg.host, cfg.port, cfg.database, 'ssl:', cfg.ssl)
@@ -47,7 +50,7 @@ async function main() {
       await conn.end()
       process.exit(0)
     }
-    const [rows] = await conn.query<RowDataPacket[]>(sql, [String(personalnr), sevenDaysAgo])
+  const [rows] = await conn.query<RowDataPacket[]>(sql, [String(personalnr), startOfToday, endExclusive])
     console.log('Row count:', rows.length)
     if (rows.length > 0) {
       const first = rows[0]
