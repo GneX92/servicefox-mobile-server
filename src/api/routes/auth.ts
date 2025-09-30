@@ -30,8 +30,8 @@ const authRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
     const ok = await PasswordService.verify(password, user.passwort)
     if (!ok) return reply.code(401).send({ error: 'invalid_credentials', message: 'Invalid email or password' })
 
-    // Max sessions: 4
-    if (sessions.countActive(user.id) >= 4) {
+    // Max sessions: 20
+    if (sessions.countActive(user.id) >= 20) {
       return reply.code(409).send({ error: 'max_sessions', message: 'Too many active sessions' })
     }
 
