@@ -42,6 +42,18 @@ async function main() {
       locked_until TEXT
     );
     CREATE UNIQUE INDEX IF NOT EXISTS uq_failed_login ON failed_login_counters(email, ip_hash);
+
+    CREATE TABLE IF NOT EXISTS push_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      expo_token TEXT NOT NULL UNIQUE,
+      platform TEXT,
+      device_id TEXT,
+      last_seen_at INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      revoked_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
   `)
   closeSqlite()
   console.log(`SQLite initialized at ${cfg.sqlitePath}`)

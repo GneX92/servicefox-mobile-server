@@ -19,7 +19,7 @@ export interface Appointment {
   contactPhone?: string
   contactEmail?: string
   overnight?: boolean
-  priority?: boolean
+  priority?: number
   plt?: boolean
   development?: boolean
   description?: string
@@ -102,7 +102,7 @@ export class AppointmentsService {
   contactPhone: r.telefon,
   contactEmail: r.email,
       overnight: this.toBool(r.uebernachtung),
-      priority: this.toBool(r.prio),
+      priority: Number(r.prio),
       plt: this.toBool(r.plt),
       development: this.toBool(r.entwicklung),
   description: r.info,
@@ -198,7 +198,7 @@ export class AppointmentsService {
       WHERE st.techniker = ?
         AND se.termin_von >= ?
         AND se.termin_von < ?
-      ORDER BY se.termin_von DESC
+      ORDER BY se.termin_von ASC
     `
     return await this.retry(async () => {
       const [rows] = await p.query<RowDataPacket[]>(sql, params)

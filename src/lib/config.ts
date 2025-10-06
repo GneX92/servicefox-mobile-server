@@ -26,6 +26,13 @@ export interface AuthConfig {
   roleMap: Record<string, string>
   jwt: JwtConfig
   legacyDb: LegacyDbConfig
+  push: PushConfig
+}
+
+export interface PushConfig {
+  enabled: boolean
+  dryRun: boolean
+  maxBatch: number
 }
 
 function parseNumber(name: string, def: number): number {
@@ -78,6 +85,12 @@ export function loadConfig(): AuthConfig {
     sslCaPath: process.env.LEGACY_DB_SSL_CA_PATH,
   }
 
+  const push: PushConfig = {
+    enabled: parseBool('PUSH_ENABLED', true),
+    dryRun: parseBool('PUSH_DRY_RUN', false),
+    maxBatch: parseNumber('PUSH_MAX_BATCH', 100),
+  }
+
   return {
     port,
     host,
@@ -87,6 +100,7 @@ export function loadConfig(): AuthConfig {
     roleMap,
     jwt,
     legacyDb,
+    push,
   }
 }
 
