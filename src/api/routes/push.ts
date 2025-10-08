@@ -1,87 +1,101 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import JwtService from '../../services/jwt.service'
 import PushService from '../../services/push.service'
-import { loadConfig } from '../../lib/config'
 
+// Request-Body Struktur für /push/register
 interface RegisterBody {
   token?: string
   platform?: string
   deviceId?: string
 }
 
-interface SendBody {
-  title?: string
-  body?: string
-  priority?: 'default' | 'normal' | 'high'
-}
+// Einheitliche Fehlerantwort
+interface ErrorPayload { error: string; message?: string }
 
 const pushRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
   const jwt = new JwtService()
   const push = new PushService()
 
-  function bearer(req: FastifyRequest, reply: FastifyReply) {
-    const h = req.headers['authorization']
-    const m = h && /^Bearer\s+(.+)$/i.exec(String(h))
-    if (!m) {
-      reply.code(401).send({ error: 'unauthorized', message: 'Missing token' })
+  // Extrahiert das Bearer Token oder antwortet direkt 401 (kein Token)
+  function extractBearerToken(req: FastifyRequest, reply: FastifyReply): string | null {
+    const authHeader = req.headers['authorization']
+    const match = authHeader && /^Bearer\s+(.+)$/i.exec(String(authHeader))
+    if (!match) {
+      reply.code(401).send({ error: 'unauthorized', message: 'Missing token' } satisfies ErrorPayload)
       return null
     }
-    return m[1]
+    return match[1]
   }
 
-  async function requireUserId(token: string | null, reply: FastifyReply): Promise<number | null> {
-    if (!token) return null
+  // Verifiziert Access Token und liefert numerische userId; sonst 401
+  async function verifyAndExtractUserId(accessToken: string | null, reply: FastifyReply): Promise<number | null> {
+    if (!accessToken) return null
     try {
-      const payload = await jwt.verifyAccess(token)
-      const uid = Number(payload.sub)
-      if (!Number.isFinite(uid) || uid <= 0) throw new Error('bad_sub')
-      return uid
+      const payload = await jwt.verifyAccess(accessToken)
+      const userId = Number(payload.sub)
+      if (!Number.isFinite(userId) || userId <= 0) throw new Error('bad_sub')
+      return userId
     } catch {
-      reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' })
+      reply.code(401).send({ error: 'unauthorized', message: 'Invalid token' } satisfies ErrorPayload)
       return null
     }
   }
 
+  // POST /push/register – registriert oder aktualisiert ein Gerät
   app.post('/push/register', async (req, reply) => {
-    const token = bearer(req, reply)
-    const userId = await requireUserId(token, reply)
-    if (!userId) return
+    const bearerToken = extractBearerToken(req, reply)
+    const userId = await verifyAndExtractUserId(bearerToken, reply)
+    if (!userId) return // Antwort bereits gesendet
+
     const body = (req.body || {}) as RegisterBody
     if (!body.token) return reply.code(400).send({ error: 'bad_request', message: 'token required' })
+
     try {
       push.storeToken({ userId, token: body.token, platform: body.platform, deviceId: body.deviceId })
       return reply.code(204).send()
-    } catch {
-      return reply.code(400).send({ error: 'invalid_token' })
+    } catch (err) {
+      const message = (err as Error).message
+      if (message === 'invalid_expo_token') {
+        console.warn('push_register_invalid_token', { token: body.token })
+        return reply.code(400).send({ error: 'invalid_token' })
+      }
+      console.error('push_register_failed', { error: message })
+      return reply.code(500).send({ error: 'internal_error' })
     }
   })
 
+  // DELETE /push/register – entfernt einen einzelnen Gerätetoken
   app.delete('/push/register', async (req, reply) => {
-    const token = bearer(req, reply)
-    const userId = await requireUserId(token, reply)
+    const bearerToken = extractBearerToken(req, reply)
+    const userId = await verifyAndExtractUserId(bearerToken, reply)
     if (!userId) return
+
     const body = (req.body || {}) as { token?: string }
     if (!body.token) return reply.code(400).send({ error: 'bad_request', message: 'token required' })
     push.revokeToken(userId, body.token)
     return reply.code(204).send()
   })
 
-  // Simple user self-test endpoint; in production you might restrict or remove
-  app.post('/push/send', async (req, reply) => {
-    const token = bearer(req, reply)
-    const userId = await requireUserId(token, reply)
+  // DELETE /push/register/all – entfernt alle Geräte-Tokens des Nutzers
+  app.delete('/push/register/all', async (req, reply) => {
+    const bearerToken = extractBearerToken(req, reply)
+    const userId = await verifyAndExtractUserId(bearerToken, reply)
     if (!userId) return
-    const body = (req.body || {}) as SendBody
-    const result = await push.sendToUser(userId, {
-      sound: 'default',
-      title: body.title || 'Test',
-      body: body.body || 'Test notification',
-      priority: body.priority || 'default',
-    })
-    const cfg = loadConfig()
-    const sent = 'count' in result ? result.count : 0
-    const dryRun = 'dryRun' in result ? result.dryRun : !cfg.push.enabled
-    return reply.code(200).send({ sent, dryRun })
+    const revokedCount = push.revokeAllTokens(userId)
+    return reply.code(200).send({ revoked: revokedCount })
+  })
+
+  // GET /push/token/:token – prüft ob Token registriert (nicht revoked) ist
+  // Auth notwendig um Enumeration einzuschränken
+  app.get('/push/token/:token', async (req, reply) => {
+    const bearerToken = extractBearerToken(req, reply)
+    const userId = await verifyAndExtractUserId(bearerToken, reply)
+    if (!userId) return
+
+    const tokenParam = (req.params as { token?: string }).token
+    if (!tokenParam) return reply.code(400).send({ error: 'bad_request', message: 'token param required' })
+    const registered = push.isTokenRegistered(tokenParam)
+    return reply.code(200).send({ token: tokenParam, registered })
   })
 }
 

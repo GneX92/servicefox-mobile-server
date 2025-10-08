@@ -6,6 +6,7 @@ import authRoutes from './routes/auth'
 import appointmentsRoutes from './routes/appointments'
 import pushRoutes from './routes/push'
 import cors from '@fastify/cors'
+import ServiceEinsatzPollerService from '../services/serviceeinsatz-poller.service'
 
 export type StartupState = 'starting' | 'healthy'
 
@@ -61,6 +62,15 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
   await app.register(authRoutes)
   await app.register(appointmentsRoutes)
   await app.register(pushRoutes)
+
+  // Background poller: serviceeinsatz table delta detection
+  const poller = new ServiceEinsatzPollerService()
+  poller.start()
+  app.log.info({ lastTs: poller.getLastTimestamp() }, 'serviceeinsatz poller initialized')
+
+  app.addHook('onClose', async () => {
+    poller.stop()
+  })
 
   // Simulate startup transition if starting
   if (state === 'starting') {

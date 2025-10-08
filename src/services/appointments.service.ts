@@ -1,4 +1,3 @@
-/* eslint-env node */
 import { getMysqlPool } from '../lib/mysql'
 import type { RowDataPacket } from 'mysql2/promise'
 
@@ -73,120 +72,121 @@ type LegacyRow = {
 }
 
 export class AppointmentsService {
-  private isFake() {
+  // Anzahl Tage in die Zukunft (inkl.) für Listenabfrage
+  private static readonly LOOKAHEAD_DAYS = 7
+  private static readonly ONE_HOUR_MS = 60 * 60 * 1000
+  private static readonly ONE_DAY_MS = 24 * 60 * 60 * 1000
+
+  // Test-Modus (Fake-Daten statt DB)
+  private isFakeLegacySource(): boolean {
     return process.env.TEST_USE_FAKE_LEGACY === '1'
   }
 
+  // Status anhand Endzeit bestimmen
   private deriveStatus(endIso: string): 'scheduled' | 'completed' {
     return new Date(endIso).getTime() > Date.now() ? 'scheduled' : 'completed'
   }
 
-  private mapRow(r: LegacyRow, technicianId?: number): Appointment {
-    const start = this.toIso(r.termin_von)
-    const end = this.toIso(r.termin_bis)
-    const originalStart = r.ursprungstermin ? this.toIso(r.ursprungstermin) : null
+  // Mapping von Legacy-Zeile in internes Appointment-Modell.
+  private mapRow(legacy: LegacyRow, technicianId?: number): Appointment { 
+    const startIso = this.toIso(legacy.termin_von)
+    const endIso = this.toIso(legacy.termin_bis)
+    const originalStartIso = legacy.ursprungstermin ? this.toIso(legacy.ursprungstermin) : null
     return {
-      id: Number(r.id),
-  title: r.einsatz ?? '',
-  installerCompany: r.anlagenbauer,
-  clientCompany: r.auftraggeber,
-  reference: r.kommission,
-  street: r.strasse,
-  postalCode: r.plz,
-  city: r.ort,
-  country: r.land,
-      startTime: start,
-      endTime: end,
-      originalStartTime: originalStart,
-  contactName: r.ansprechpartner,
-  contactPhone: r.telefon,
-  contactEmail: r.email,
-      overnight: this.toBool(r.uebernachtung),
-      priority: Number(r.prio),
-      plt: this.toBool(r.plt),
-      development: this.toBool(r.entwicklung),
-  description: r.info,
-  contractId: r.vertrag,
-      assignment: this.toBool(r.vergabe),
-  billingNotes: r.rechnung_bearbeitung,
-  createdBy: r.ins_user,
-      createdAt: r.ins_date ? this.toIso(r.ins_date) : undefined,
-  updatedBy: r.upd_user,
-      updatedAt: r.upd_date ? this.toIso(r.upd_date) : undefined,
-      status: this.deriveStatus(end),
+      id: Number(legacy.id),
+      title: legacy.einsatz ?? '',
+      installerCompany: legacy.anlagenbauer,
+      clientCompany: legacy.auftraggeber,
+      reference: legacy.kommission,
+      street: legacy.strasse,
+      postalCode: legacy.plz,
+      city: legacy.ort,
+      country: legacy.land,
+      startTime: startIso,
+      endTime: endIso,
+      originalStartTime: originalStartIso,
+      contactName: legacy.ansprechpartner,
+      contactPhone: legacy.telefon,
+      contactEmail: legacy.email,
+      overnight: this.toOptionalBool(legacy.uebernachtung),
+      priority: Number(legacy.prio),
+      plt: this.toOptionalBool(legacy.plt),
+      development: this.toOptionalBool(legacy.entwicklung),
+      description: legacy.info,
+      contractId: legacy.vertrag,
+      assignment: this.toOptionalBool(legacy.vergabe),
+      billingNotes: legacy.rechnung_bearbeitung,
+      createdBy: legacy.ins_user,
+      createdAt: legacy.ins_date ? this.toIso(legacy.ins_date) : undefined,
+      updatedBy: legacy.upd_user,
+      updatedAt: legacy.upd_date ? this.toIso(legacy.upd_date) : undefined,
+      status: this.deriveStatus(endIso),
       location: {
-  street: r.strasse,
-  postalCode: r.plz,
-  city: r.ort,
-  country: r.land,
-        locationDisplay: this.buildLocationDisplay(r),
+        street: legacy.strasse,
+        postalCode: legacy.plz,
+        city: legacy.ort,
+        country: legacy.land,
+        locationDisplay: this.buildLocationDisplay(legacy),
       },
       technicianId,
     }
   }
 
+  // ISO-Konvertierung, Fehler bei ungültigem Datum
   private toIso(v: unknown): string {
-    const d = typeof v === 'string' || v instanceof Date ? new Date(v as string | Date) : new Date(Number(v))
-    if (isNaN(d.getTime())) {
+    const date = typeof v === 'string' || v instanceof Date ? new Date(v as string | Date) : new Date(Number(v))
+    if (isNaN(date.getTime())) {
       throw new Error(`Invalid date value: ${v}`)
     }
-    return d.toISOString()
+    return date.toISOString()
   }
 
-  private toBool(v: unknown): boolean | undefined {
+  // Optionales Boolean-Feld parsen
+  private toOptionalBool(v: unknown): boolean | undefined {
     if (v === null || v === undefined) return undefined
     if (typeof v === 'boolean') return v
-    const n = Number(v)
-    if (!Number.isNaN(n)) return n !== 0
-    const s = String(v).toLowerCase()
-    return s === 'true' || s === 'y' || s === 'yes'
+    const asNumber = Number(v)
+    if (!Number.isNaN(asNumber)) return asNumber !== 0
+    const asString = String(v).toLowerCase()
+    return asString === 'true' || asString === 'y' || asString === 'yes'
   }
 
-  private buildLocationDisplay(r: LegacyRow): string | undefined {
-    const parts = [r.strasse, r.plz && r.ort ? `${r.plz} ${r.ort}` : (r.plz || r.ort), r.land]
+  // Kompakte Standortanzeige bauen
+  private buildLocationDisplay(row: LegacyRow): string | undefined {
+    const parts = [row.strasse, row.plz && row.ort ? `${row.plz} ${row.ort}` : (row.plz || row.ort), row.land]
     const filtered = parts.filter(Boolean)
     return filtered.length ? filtered.join(', ') : undefined
   }
 
-  private async getPersonalNr(userId: number): Promise<string | null> {
-    const p = await getMysqlPool()
-    const [rows] = await p.query<RowDataPacket[]>(
+  // Personalnummer des Users holen
+  private async fetchPersonalNumber(userId: number): Promise<string | null> {
+    const pool = await getMysqlPool()
+    const [rows] = await pool.query<RowDataPacket[]>(
       'SELECT personalnr FROM users WHERE id = ? LIMIT 1',
       [userId]
     )
-    const r = rows[0] as unknown as { personalnr?: string | null }
-    const pn = r?.personalnr ?? null
-    return pn && String(pn).trim().length > 0 ? String(pn) : null
+    const first = rows[0] as unknown as { personalnr?: string | null }
+    const personalNr = first?.personalnr ?? null
+    return personalNr && String(personalNr).trim().length > 0 ? String(personalNr) : null
   }
 
+
+  // Liste von Einsätzen der nächsten LOOKAHEAD_DAYS Tage (inkl. heute).
   async list(userId: number): Promise<Appointment[]> {
-    if (this.isFake()) {
-      const now = new Date()
-      const end = new Date(now.getTime() + 60 * 60 * 1000)
-  const rows: LegacyRow[] = [
-        {
-          id: 101,
-          einsatz: 'Install heat pump',
-          termin_von: now.toISOString(),
-          termin_bis: end.toISOString(),
-          strasse: 'Main St 1',
-          plz: '12345',
-          ort: 'Berlin',
-          land: 'DE',
-        },
-      ]
-      return rows.map((r) => this.mapRow(r, userId))
+    if (this.isFakeLegacySource()) {
+      return this.buildFakeRows(userId)
     }
 
-    const p = await getMysqlPool()
-    const personalnr = await this.getPersonalNr(userId)
-    if (!personalnr) return []
-    // Range: start of today (local) through end of day 7 days ahead (exclusive upper bound)
-    const now = new Date()
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    // Exclusive upper bound: start of the day after the 7th day ahead to include the full 7th day
-    const endExclusive = new Date(startOfToday.getTime() + 8 * 24 * 60 * 60 * 1000)
-    const params = [personalnr, startOfToday, endExclusive]
+    const pool = await getMysqlPool()
+    const personalNumber = await this.fetchPersonalNumber(userId)
+    if (!personalNumber) return [] // Keine Zuordnung / Berechtigung
+
+    // Zeitfenster: Heute 00:00 Lokal bis (LOOKAHEAD_DAYS + 1) * 00:00 (exklusiv)
+    const nowLocal = new Date()
+    const startOfToday = new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate())
+    const endExclusive = new Date(startOfToday.getTime() + (AppointmentsService.LOOKAHEAD_DAYS + 1) * AppointmentsService.ONE_DAY_MS)
+
+    const params = [personalNumber, startOfToday, endExclusive]
     const sql = `
       SELECT 
         se.id, se.einsatz, se.anlagenbauer, se.auftraggeber, se.kommission, se.strasse, se.plz, se.ort, se.land,
@@ -200,36 +200,31 @@ export class AppointmentsService {
         AND se.termin_von < ?
       ORDER BY se.termin_von ASC
     `
+
     return await this.retry(async () => {
-      const [rows] = await p.query<RowDataPacket[]>(sql, params)
-      const seen = new Set<number>()
-      const mapped: Appointment[] = []
-      for (const r of (rows as unknown as LegacyRow[])) {
-        const id = Number(r.id as number)
-        if (seen.has(id)) continue
-        seen.add(id)
-        mapped.push(this.mapRow(r, userId))
+      const [rows] = await pool.query<RowDataPacket[]>(sql, params)
+      const uniqueIds = new Set<number>()
+      const appointments: Appointment[] = []
+      for (const legacyRow of (rows as unknown as LegacyRow[])) {
+        const numericId = Number(legacyRow.id as number)
+        if (uniqueIds.has(numericId)) continue // Duplikate vermeiden
+        uniqueIds.add(numericId)
+        appointments.push(this.mapRow(legacyRow, userId))
       }
-      return mapped
+      return appointments
     })
   }
 
+  // Einzeltermin holen; null wenn nicht gefunden / keine Zuordnung
   async getById(userId: number, id: number): Promise<Appointment | null> {
-    if (this.isFake()) {
-      if (id === 101) {
-        const now = new Date()
-        const end = new Date(now.getTime() + 60 * 60 * 1000)
-        return this.mapRow(
-          { id, einsatz: 'Install heat pump', termin_von: now.toISOString(), termin_bis: end.toISOString() },
-          userId
-        )
-      }
-      return null
+    if (this.isFakeLegacySource()) {
+      return id === 101 ? this.buildFakeRows(userId)[0] : null
     }
 
-    const p = await getMysqlPool()
-    const personalnr = await this.getPersonalNr(userId)
-    if (!personalnr) return null
+    const pool = await getMysqlPool()
+    const personalNumber = await this.fetchPersonalNumber(userId)
+    if (!personalNumber) return null
+
     const sql = `
       SELECT 
         se.id, se.einsatz, se.anlagenbauer, se.auftraggeber, se.kommission, se.strasse, se.plz, se.ort, se.land,
@@ -241,21 +236,41 @@ export class AppointmentsService {
       WHERE st.techniker = ? AND se.id = ?
       LIMIT 1
     `
-    const params = [personalnr, id]
+    const params = [personalNumber, id]
     return await this.retry(async () => {
-      const [rows] = await p.query<RowDataPacket[]>(sql, params)
+      const [rows] = await pool.query<RowDataPacket[]>(sql, params)
       const arr = rows as unknown as LegacyRow[]
       if (!arr.length) return null
       return this.mapRow(arr[0], userId)
     })
   }
 
-  private async retry<T>(fn: () => Promise<T>): Promise<T> {
+  // Einheitliches Fake-Datenset (Test / lokale Nutzung)
+  private buildFakeRows(userId: number): Appointment[] {
+    const now = new Date()
+    const end = new Date(now.getTime() + AppointmentsService.ONE_HOUR_MS)
+    const fakeRows: LegacyRow[] = [
+      {
+        id: 101,
+        einsatz: 'Install heat pump',
+        termin_von: now.toISOString(),
+        termin_bis: end.toISOString(),
+        strasse: 'Main St 1',
+        plz: '12345',
+        ort: 'Berlin',
+        land: 'DE',
+      },
+    ]
+    return fakeRows.map(r => this.mapRow(r, userId))
+  }
+
+  // Einfache 1x Retry-Logik
+  private async retry<T>(operation: () => Promise<T>): Promise<T> {
     try {
-      return await fn()
+      return await operation()
     } catch (error) {
       console.warn('Database operation failed, retrying once...', error)
-      return await fn()
+      return await operation()
     }
   }
 }

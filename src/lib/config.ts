@@ -27,12 +27,20 @@ export interface AuthConfig {
   jwt: JwtConfig
   legacyDb: LegacyDbConfig
   push: PushConfig
+  poller: PollerConfig
 }
 
 export interface PushConfig {
   enabled: boolean
   dryRun: boolean
   maxBatch: number
+}
+
+export interface PollerConfig {
+  serviceeinsatzIntervalMs: number
+  serviceeinsatzBatchSize: number
+  enabled: boolean
+  startDelayMs: number
 }
 
 function parseNumber(name: string, def: number): number {
@@ -91,6 +99,13 @@ export function loadConfig(): AuthConfig {
     maxBatch: parseNumber('PUSH_MAX_BATCH', 100),
   }
 
+  const poller: PollerConfig = {
+    enabled: parseBool('SERVICEEINSATZ_POLLER_ENABLED', true),
+    serviceeinsatzIntervalMs: parseNumber('SERVICEEINSATZ_POLLER_INTERVAL_MS', 30_000),
+    serviceeinsatzBatchSize: parseNumber('SERVICEEINSATZ_POLLER_BATCH_SIZE', 200),
+    startDelayMs: parseNumber('SERVICEEINSATZ_POLLER_START_DELAY_MS', 5_000),
+  }
+
   return {
     port,
     host,
@@ -101,6 +116,7 @@ export function loadConfig(): AuthConfig {
     jwt,
     legacyDb,
     push,
+    poller,
   }
 }
 
