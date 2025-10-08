@@ -65,3 +65,9 @@ token.txt
 # Tool caches
 .eslintcache
 .vitest/
+
+# Misc
+specs/
+CODE_REVIEW.md
+.specify/
+.github/
