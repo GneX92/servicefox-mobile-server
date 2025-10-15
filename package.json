@@ -21,7 +21,8 @@
     "perf:auth": "tsx scripts/perf/auth.p95.ts",
     "mysql:check": "tsx scripts/check-mysql.ts",
     "diag:appointments": "tsx scripts/diag-appointments.ts",
-    "diag:find-techs": "tsx scripts/diag-find-technicians.ts"
+    "diag:find-techs": "tsx scripts/diag-find-technicians.ts",
+    "prepare": "husky install"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
@@ -49,6 +50,7 @@
     "typescript": "5.9.2",
     "typescript-eslint": "^8",
     "vitest": "^3.2.4",
-    "yaml": "^2.6.0"
+    "yaml": "^2.6.0",
+    "husky": "^8.0.0"
   }
 }
