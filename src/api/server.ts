@@ -31,7 +31,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
   
   // Graceful shutdown hooks
   app.addHook('onClose', async () => {
-    // Place for cleanup when needed
+    // cleanup wenn nötig
   })
 
   await app.register(healthRoutes, {
@@ -39,20 +39,22 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
     forceUnhealthy: !!opts.forceUnhealthy,
   })
 
+  // CORS: allow Authorization + custom session header used by refresh endpoint
   await app.register(cors, {
-  origin: true, // reflect request origin in dev
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: false, // set true only if you use cookies
-});
+    origin: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    // Include X-Session-Id so browser preflight for /v1/auth/refresh succeeds.
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Session-Id'],
+    exposedHeaders: ['X-Correlation-Id'],
+    credentials: false,
+  })
 
   // Rate limit
   const cfg = loadConfig()
   await app.register(rateLimit, {
     max: cfg.rateLimitRpm,
     timeWindow: '1 minute',
-    addHeaders: {
-      // similar to common rate limiting headers
+    addHeaders: {     
       'x-ratelimit-limit': true,
       'x-ratelimit-remaining': true,
       'x-ratelimit-reset': true,
@@ -63,7 +65,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
   await app.register(appointmentsRoutes)
   await app.register(pushRoutes)
 
-  // Background poller: serviceeinsatz table delta detection
+  // Background poller
   const poller = new ServiceEinsatzPollerService()
   poller.start()
   app.log.info({ lastTs: poller.getLastTimestamp() }, 'serviceeinsatz poller initialized')

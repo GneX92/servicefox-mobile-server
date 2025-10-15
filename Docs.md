@@ -146,7 +146,7 @@ Sessions (SQLite `sessions`):
 
 - Refresh Token niemals im Klartext (SHA-256(token+salt)).
 - Rotation Counter zur Wiederverwendungs-Erkennung.
-- Max. 20 parallele aktive Sessions (konstante in Route).
+- Max. 20 parallele aktive Sessions (anpassbare konstante in Route).
 
 Sicherheitsaspekte:
 
@@ -241,8 +241,6 @@ Ablauf:
 2. Aggregation pro Einsatz-ID (Techniker Set).
 3. Diff gegen Snapshot -> relevante Änderungen -> Push.
 4. Snapshot Update; Deletions im Fenster erkennen und "deleted" Push.
-
-Optimierungspotential: Backoff, Batch Push, Metrics.
 
 ---
 
