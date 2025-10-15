@@ -64,7 +64,7 @@ function parseJson<T>(name: string, def: T): T {
 export function loadConfig(): AuthConfig {
   const port = parseNumber('PORT', 3000)
   const host = process.env.HOST || '0.0.0.0'
-  const sqlitePath = process.env.SQLITE_PATH || './data/auth.db'
+  const sqlitePath = process.env.SQLITE_PATH || './data/app.db'
   const rateLimitRpm = parseNumber('RATE_LIMIT_RPM', 100)
 
   const allowedRoles = (process.env.ALLOWED_ROLES || 'technicians,IT')
