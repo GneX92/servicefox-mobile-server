@@ -1,5 +1,5 @@
-import { getSqlite } from '../lib/sqlite'
-import { loadConfig } from '../lib/config'
+import { getSqlite } from '../lib/sqlite.js'
+import { loadConfig } from '../lib/config.js'
 import crypto from 'node:crypto'
 
 export interface FailedCounter {

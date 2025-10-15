@@ -1,6 +1,6 @@
 import 'dotenv/config'
-import { createServer } from './api/server'
-import { loadConfig } from './lib/config'
+import { createServer } from './api/server.js'
+import { loadConfig } from './lib/config.js'
 
 async function main() {
   const app = await createServer()

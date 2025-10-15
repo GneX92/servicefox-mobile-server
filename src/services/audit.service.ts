@@ -1,4 +1,4 @@
-import AuditEventModel, { AuditEvent } from '../models/audit-event'
+import AuditEventModel, { AuditEvent } from '../models/audit-event.js'
 
 export class AuditService {
   private model = new AuditEventModel()

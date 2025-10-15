@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyPluginAsync } from 'fastify'
-import { buildHealthPayload } from '../../lib/health'
+import { buildHealthPayload } from '../../lib/health.js'
 
 interface HealthPluginOptions {
   getState: () => 'starting' | 'healthy'

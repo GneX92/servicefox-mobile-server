@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
-import JwtService from '../../services/jwt.service'
-import PushService from '../../services/push.service'
+import JwtService from '../../services/jwt.service.js'
+import PushService from '../../services/push.service.js'
 
 // Request-Body Struktur für /push/register
 interface RegisterBody {

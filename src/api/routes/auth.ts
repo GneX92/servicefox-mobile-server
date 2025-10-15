@@ -1,10 +1,10 @@
 import { FastifyInstance, FastifyPluginAsync, type FastifyRequest, type FastifyReply } from 'fastify'
-import { loadConfig } from '../../lib/config'
-import { findLegacyUserByEmail } from '../../lib/mysql'
-import PasswordService from '../../services/password.service'
-import JwtService from '../../services/jwt.service'
-import SessionService from '../../services/session.service'
-import AuditService from '../../services/audit.service'
+import { loadConfig } from '../../lib/config.js'
+import { findLegacyUserByEmail } from '../../lib/mysql.js'
+import PasswordService from '../../services/password.service.js'
+import JwtService from '../../services/jwt.service.js'
+import SessionService from '../../services/session.service.js'
+import AuditService from '../../services/audit.service.js'
 import { randomUUID } from 'node:crypto'
 
 // Maximale Anzahl gleichzeitiger aktiver Sessions pro Nutzer

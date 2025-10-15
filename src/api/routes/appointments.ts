@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
-import JwtService from '../../services/jwt.service'
-import AppointmentsService from '../../services/appointments.service'
+import JwtService from '../../services/jwt.service.js'
+import AppointmentsService from '../../services/appointments.service.js'
 
 // Kurzer, nicht exportierter Typ zur besseren Lesbarkeit von Fehlerlogs
 interface DbLikeError {

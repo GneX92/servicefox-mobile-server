@@ -1,12 +1,12 @@
 import Fastify, { FastifyInstance } from 'fastify'
 import rateLimit from '@fastify/rate-limit'
-import { loadConfig } from '../lib/config'
-import healthRoutes from './routes/health'
-import authRoutes from './routes/auth'
-import appointmentsRoutes from './routes/appointments'
-import pushRoutes from './routes/push'
+import { loadConfig } from '../lib/config.js'
+import healthRoutes from './routes/health.js'
+import authRoutes from './routes/auth.js'
+import appointmentsRoutes from './routes/appointments.js'
+import pushRoutes from './routes/push.js'
 import cors from '@fastify/cors'
-import ServiceEinsatzPollerService from '../services/serviceeinsatz-poller.service'
+import ServiceEinsatzPollerService from '../services/serviceeinsatz-poller.service.js'
 
 export type StartupState = 'starting' | 'healthy'
 

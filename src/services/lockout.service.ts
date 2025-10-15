@@ -1,4 +1,4 @@
-import FailedLoginCounterModel from '../models/failed-login-counter'
+import FailedLoginCounterModel from '../models/failed-login-counter.js'
 
 export class LockoutService {
   private model = new FailedLoginCounterModel()

@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise'
-import { loadConfig } from './config'
+import { loadConfig } from './config.js'
 
 let pool: mysql.Pool | null = null
 

@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
-import { loadConfig } from '../lib/config'
+import { loadConfig } from '../lib/config.js'
 
 export interface JwtClaims {
   sub: string

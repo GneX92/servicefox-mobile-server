@@ -1,8 +1,8 @@
-import { getMysqlPool } from '../lib/mysql'
+import { getMysqlPool } from '../lib/mysql.js'
 import type { RowDataPacket } from 'mysql2/promise'
-import { getSqlite } from '../lib/sqlite'
-import { loadConfig } from '../lib/config'
-import PushService from './push.service'
+import { getSqlite } from '../lib/sqlite.js'
+import { loadConfig } from '../lib/config.js'
+import PushService from './push.service.js'
 
 // Interne Aggregation eines serviceeinsatz Datensatzes (mehrere Techniker zusammengefasst)
 interface PollAggregate {

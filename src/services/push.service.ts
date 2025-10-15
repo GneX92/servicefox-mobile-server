@@ -1,6 +1,6 @@
 import { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk'
-import { loadConfig } from '../lib/config'
-import { getSqlite } from '../lib/sqlite'
+import { loadConfig } from '../lib/config.js'
+import { getSqlite } from '../lib/sqlite.js'
 
 // Eingabedaten für Speichern/Upsert eines Push Tokens
 export interface StoreTokenInput {

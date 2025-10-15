@@ -1,4 +1,4 @@
-import SessionModel, { Session } from '../models/session'
+import SessionModel, { Session } from '../models/session.js'
 
 export class SessionService {
   private model = new SessionModel()

@@ -1,4 +1,4 @@
-import { getMysqlPool } from '../lib/mysql'
+import { getMysqlPool } from '../lib/mysql.js'
 import type { RowDataPacket } from 'mysql2/promise'
 
 export interface Appointment {
