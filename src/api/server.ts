@@ -24,12 +24,7 @@ export interface CreateServerOptions {
   }
 }
 
-export async function createServer(opts: CreateServerOptions = {
-  tls: {
-    key: "C:\\cert\\key.pem",
-    cert: "C:\\cert\\certificate.pem",
-  }
-}): Promise<FastifyInstance> {
+export async function createServer(opts: CreateServerOptions = {}): Promise<FastifyInstance> {
   // Build Fastify options and include https if TLS options provided
   const fastifyOptions: FastifyServerOptions & { https?: TlsOptions } = {
     logger: { level: process.env.LOG_LEVEL || 'info' },

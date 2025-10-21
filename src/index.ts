@@ -3,7 +3,12 @@ import { createServer } from './api/server.js'
 import { loadConfig } from './lib/config.js'
 
 async function main() {
-  const app = await createServer()
+  const app = await createServer({
+    tls: {
+      key: process.env.TLS_KEY_PATH,
+      cert: process.env.TLS_CERT_PATH
+    }
+  })
   const port = Number(process.env.PORT || 3000)
   const host = process.env.HOST || '0.0.0.0'
   const fakeLegacy = process.env.TEST_USE_FAKE_LEGACY === '1'
