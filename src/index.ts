@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import 'dotenv/config.js'
 import { createServer } from './api/server.js'
 import { loadConfig } from './lib/config.js'
 
