@@ -29,8 +29,7 @@ export class PushService {
   private pushConfig = loadConfig().push // Konfiguration laden
   private db = getSqlite(loadConfig().sqlitePath)
 
-  constructor() {
-    // Access Token optional (für Auth gegen Expo Push Service)
+  constructor() {   
     this.expo = new Expo({ accessToken: process.env.EXPO_ACCESS_TOKEN })
     this.ensureSchema()
   }
@@ -54,15 +53,15 @@ export class PushService {
     } catch { /* ignorieren */ }
   }
 
-  // Aktueller Unix Timestamp (ms)
+  // Aktueller Timestamp (ms)
   private now(): number {
     return Date.now()
   }
 
-  // Speichert oder aktualisiert ein Expo Push Token (Upsert)
+  // Speichert oder aktualisiert ein Expo Push Token
   storeToken(input: StoreTokenInput): void {
     const trimmedToken = (input.token || '').trim()
-    // Validierung gegen getrimmtes Token
+    // Validierung des Tokens
     if (!Expo.isExpoPushToken(trimmedToken)) {
       throw new InvalidExpoPushTokenError(trimmedToken)
     }
@@ -99,10 +98,8 @@ export class PushService {
     })
   }
 
-  /**
-   * Widerruft alle aktiven Tokens eines Nutzers.
-   * gibt Anzahl betroffener Datensätze zurück
-   */
+  // Widerruft alle aktiven Tokens eines Nutzers.
+  // Gibt Anzahl betroffener Datensätze zurück
   revokeAllTokens(userId: number): number {
     const res = this.db
       .prepare('UPDATE push_tokens SET revoked_at=@ts WHERE user_id=@userId AND revoked_at IS NULL')

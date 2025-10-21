@@ -1,4 +1,5 @@
-import Fastify, { FastifyInstance } from 'fastify'
+import Fastify, { FastifyInstance, FastifyServerOptions } from 'fastify'
+import type { TlsOptions } from 'tls'
 import rateLimit from '@fastify/rate-limit'
 import { loadConfig } from '../lib/config.js'
 import healthRoutes from './routes/health.js'
@@ -13,13 +14,53 @@ export type StartupState = 'starting' | 'healthy'
 export interface CreateServerOptions {
   startupState?: StartupState
   forceUnhealthy?: boolean
+  // Optional TLS options. If provided, server is created as HTTPS.
+  tls?: {
+    // paths to files or raw values
+    key?: string | Buffer
+    cert?: string | Buffer
+    pfx?: string | Buffer
+    passphrase?: string
+  }
 }
 
-export async function createServer(opts: CreateServerOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({
+export async function createServer(opts: CreateServerOptions = {
+  tls: {
+    key: "C:\\cert\\key.pem",
+    cert: "C:\\cert\\certificate.pem",
+  }
+}): Promise<FastifyInstance> {
+  // Build Fastify options and include https if TLS options provided
+  const fastifyOptions: FastifyServerOptions & { https?: TlsOptions } = {
     logger: { level: process.env.LOG_LEVEL || 'info' },
     genReqId: () => `req-${Math.random().toString(36).slice(2, 10)}`,
-  })
+  }
+
+  // If TLS was provided, try to load files if paths are given
+  if (opts.tls) {
+    const fs = await import('fs')
+  const tls: Partial<TlsOptions> = {}
+    if (opts.tls.key) {
+      tls.key = typeof opts.tls.key === 'string' && fs.existsSync(opts.tls.key)
+        ? fs.readFileSync(opts.tls.key)
+        : opts.tls.key
+    }
+    if (opts.tls.cert) {
+      tls.cert = typeof opts.tls.cert === 'string' && fs.existsSync(opts.tls.cert)
+        ? fs.readFileSync(opts.tls.cert)
+        : opts.tls.cert
+    }
+    if (opts.tls.pfx) {
+      tls.pfx = typeof opts.tls.pfx === 'string' && fs.existsSync(opts.tls.pfx)
+        ? fs.readFileSync(opts.tls.pfx)
+        : opts.tls.pfx
+    }
+    if (opts.tls.passphrase) tls.passphrase = opts.tls.passphrase
+
+    fastifyOptions.https = tls as TlsOptions
+  }
+
+  const app = Fastify(fastifyOptions)
 
   let state: StartupState = opts.startupState ?? 'healthy'
 

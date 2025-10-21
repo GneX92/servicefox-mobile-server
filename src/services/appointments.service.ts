@@ -252,10 +252,10 @@ export class AppointmentsService {
     const fakeRows: LegacyRow[] = [
       {
         id: 101,
-        einsatz: 'Install heat pump',
+        einsatz: 'Wärmepumpe installieren',
         termin_von: now.toISOString(),
         termin_bis: end.toISOString(),
-        strasse: 'Main St 1',
+        strasse: 'Hauptstraße 1',
         plz: '12345',
         ort: 'Berlin',
         land: 'DE',
