@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* eslint-env node */
-import 'dotenv/config'
+import 'dotenv/config.js'
 /* global process */
 import { SignJWT } from 'jose'
 import { Buffer } from 'node:buffer'
