@@ -1,5 +1,6 @@
 import Fastify, { FastifyInstance, FastifyServerOptions } from 'fastify'
 import type { TlsOptions } from 'tls'
+import { constants as tlsConstants } from 'crypto'
 import rateLimit from '@fastify/rate-limit'
 import { loadConfig } from '../lib/config.js'
 import healthRoutes from './routes/health.js'
@@ -20,6 +21,7 @@ export interface CreateServerOptions {
     key?: string | Buffer
     cert?: string | Buffer
     pfx?: string | Buffer
+    ca?: string | Buffer | Array<string | Buffer>
     passphrase?: string
   }
 }
@@ -34,25 +36,55 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
   // If TLS was provided, try to load files if paths are given
   if (opts.tls) {
     const fs = await import('fs')
-  const tls: Partial<TlsOptions> = {}
-    if (opts.tls.key) {
-      tls.key = typeof opts.tls.key === 'string' && fs.existsSync(opts.tls.key)
-        ? fs.readFileSync(opts.tls.key)
-        : opts.tls.key
+
+    const loadMaybeFile = <T extends string | Buffer | undefined>(value: T): T | Buffer => {
+      if (typeof value === 'string' && fs.existsSync(value)) {
+        return fs.readFileSync(value)
+      }
+      return value as T
     }
-    if (opts.tls.cert) {
-      tls.cert = typeof opts.tls.cert === 'string' && fs.existsSync(opts.tls.cert)
-        ? fs.readFileSync(opts.tls.cert)
-        : opts.tls.cert
-    }
-    if (opts.tls.pfx) {
-      tls.pfx = typeof opts.tls.pfx === 'string' && fs.existsSync(opts.tls.pfx)
-        ? fs.readFileSync(opts.tls.pfx)
-        : opts.tls.pfx
-    }
+
+    const tls: Partial<TlsOptions> = {}
+
+    if (opts.tls.key) tls.key = loadMaybeFile(opts.tls.key)
+    if (opts.tls.cert) tls.cert = loadMaybeFile(opts.tls.cert)
+    if (opts.tls.pfx) tls.pfx = loadMaybeFile(opts.tls.pfx)
     if (opts.tls.passphrase) tls.passphrase = opts.tls.passphrase
 
-    fastifyOptions.https = tls as TlsOptions
+    if (opts.tls.ca) {
+      const toArray: Array<string | Buffer> = Array.isArray(opts.tls.ca) ? opts.tls.ca : [opts.tls.ca]
+      tls.ca = toArray.map((entry: string | Buffer) => loadMaybeFile(entry))
+    }
+
+    const secureDefaults: Partial<TlsOptions> = {
+      minVersion: 'TLSv1.2',
+      honorCipherOrder: true,
+      requestCert: false,
+    }
+
+    const secureFlags: number[] = []
+    if (typeof tlsConstants.SSL_OP_NO_RENEGOTIATION === 'number') secureFlags.push(tlsConstants.SSL_OP_NO_RENEGOTIATION)
+    if (typeof tlsConstants.SSL_OP_NO_TICKET === 'number') secureFlags.push(tlsConstants.SSL_OP_NO_TICKET)
+    if (secureFlags.length) {
+      secureDefaults.secureOptions = secureFlags.reduce((acc, flag) => acc | flag, 0)
+    }
+
+    const cipherSuites = [
+      'TLS_AES_256_GCM_SHA384',
+      'TLS_AES_128_GCM_SHA256',
+      'TLS_CHACHA20_POLY1305_SHA256',
+      'ECDHE-ECDSA-AES256-GCM-SHA384',
+      'ECDHE-RSA-AES256-GCM-SHA384',
+      'ECDHE-ECDSA-AES128-GCM-SHA256',
+      'ECDHE-RSA-AES128-GCM-SHA256',
+    ]
+    secureDefaults.ciphers = cipherSuites.join(':')
+
+    fastifyOptions.https = {
+      ...secureDefaults,
+      ...tls,
+      secureOptions: ((secureDefaults.secureOptions as number | undefined) ?? 0) | ((tls.secureOptions as number | undefined) ?? 0),
+    } as TlsOptions
   }
 
   const app = Fastify(fastifyOptions)
