@@ -57,7 +57,7 @@ export async function createServer(opts: CreateServerOptions = {}): Promise<Fast
     }
 
     const secureDefaults: Partial<TlsOptions> = {
-      minVersion: 'TLSv1.2',
+      minVersion: 'TLSv1.3',
       honorCipherOrder: true,
       requestCert: false,
     }

@@ -39,7 +39,6 @@ Die Anwendung stellt eine Backend-API für eine mobile App bereit. Schwerpunkte:
 - Termin-/Einsatz-Daten ("serviceeinsatz") lesend aus Legacy-MySQL, Mapping auf modernes JSON Modell.
 - Near-Realtime Push-Benachrichtigungen über einen Poller, der Änderungen (Create/Update/Delete) erkennt und Expo Push Messages verschickt.
 - Klare Trennung zwischen HTTP-Routen (REST) und Geschäftslogik in Services.
-- Fokus auf Testbarkeit (Unit, Integration, Contract) und deterministische Fake-Modi für CI.
 
 ---
 
@@ -85,7 +84,6 @@ src/
   models/                 Data-Access über SQLite Tabellen
   tests/                  unit / integration / contract
 scripts/                  Utility, Performance, Diagnose
-specs/                    Fach-/API-Spezifikationen (OpenAPI)
 ```
 
 ---
@@ -123,12 +121,9 @@ Wichtige Variablen (Defaults in `src/lib/config.ts`):
 - ROLE_MAP (JSON Mapping groupid->role)
 - JWT_ISS / JWT_AUD / JWT_ACCESS_TTL / JWT_REFRESH_TTL / JWT_PRIVATE_KEY
 - LEGACY_DB_HOST / PORT / USER / PASS / NAME
-- LEGACY_DB_SSL[...]
 - PUSH_ENABLED / PUSH_DRY_RUN
 - SERVICEEINSATZ_POLLER_ENABLED / (SERVICEEINSATZ_POLLER_INTERVAL_MS / BATCH_SIZE / START_DELAY_MS)
 - TEST_USE_FAKE_LEGACY=1 (Fake User & Fake Appointments, Poller off)
-- LOG_LEVEL
-- EXPO_ACCESS_TOKEN (optional)
 
 Änderungen an ROLE_MAP & ALLOWED_ROLES beeinflussen Login-Autorisierung.
 
@@ -265,18 +260,15 @@ Fehlerkonventionen:
 
 ## 13. Logging & Observability
 
-- Pino Logger (LOG_LEVEL)
 - Correlation: Header `x-correlation-id`
-- Strukturierte Logs (JSON) geeignet für Aggregation.
+- Strukturierte Logs (JSON)
 - Health Endpoint minimal.
-
-Erweiterung: strukturierte Fehlercodes.
 
 ---
 
 ## 14. Rate Limiting
 
-`@fastify/rate-limit` – konfiguriert über RATE_LIMIT_RPM (Default 100/min). Erweiterbar für per-Route Policies oder Redis Cluster.
+`@fastify/rate-limit` – konfiguriert über RATE_LIMIT_RPM (Default 100/min).
 
 ---
 
@@ -303,14 +295,12 @@ Neue Route:
 
 1. Service erweitern / erstellen.
 2. Route Plugin anlegen & in `createServer` registrieren.
-3. Tests (unit + integration + contract) ergänzen.
+3. Tests (unit + integration) ergänzen.
 
 Config Änderung:
 
 1. ENV in `config.ts` hinzufügen.
 2. Doku + Tests aktualisieren.
-
-Push Erweiterung: Formatter + neue Action, Tests für Push Payload.
 
 ---
 
@@ -332,8 +322,6 @@ Keine Pushes: PUSH_ENABLED? Gültige Expo Tokens? Logs `push_send_*` prüfen.
 
 Poller inaktiv: SERVICEEINSATZ_POLLER_ENABLED? Fake Mode aktiv?
 
-Cursor hängt: In Dev `DELETE FROM serviceeinsatz_poll;` (nicht in Prod ohne Analyse!).
-
 Rate Limit zu streng: RATE_LIMIT_RPM erhöhen oder differenzieren.
 
 ---
@@ -341,7 +329,6 @@ Rate Limit zu streng: RATE_LIMIT_RPM erhöhen oder differenzieren.
 ## 19. Nächste Ausbaustufen (Ideen / Backlog‑Hinweise)
 
 - LockoutService in Auth Flow integrieren.
-- OpenAPI / Error Code Harmonisierung.
 - Pagination / Filter für Appointments.
 - Event-Driven statt Polling (Database Trigger in MySQL).
 
